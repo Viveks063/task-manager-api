@@ -1,0 +1,23 @@
+﻿# Secrets and credentials
+secret.yaml
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Python generated files
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local tools and test artifacts
+.pytest_cache/
+.coverage
