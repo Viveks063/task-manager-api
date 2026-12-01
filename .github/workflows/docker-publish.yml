@@ -1,17 +1,17 @@
-﻿name: Build and Push Docker Image
+﻿
+name: Build, Push and Deploy
 
 on:
   push:
     branches:
       - main
 
-permissions:
-  contents: read
-  packages: write
-
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: Checkout code
@@ -32,3 +32,15 @@ jobs:
           tags: |
             ghcr.io/viveks063/task-manager-api:latest
             ghcr.io/viveks063/task-manager-api:${{ github.sha }}
+
+  deploy:
+    needs: build-and-push
+    runs-on: self-hosted
+    permissions:
+      contents: read
+
+    steps:
+      - name: Deploy to Minikube
+        run: |
+          kubectl set image deployment/task-manager task-manager-api=ghcr.io/viveks063/task-manager-api:${{ github.sha }} -n task-manager
+          kubectl rollout status deployment/task-manager -n task-manager
