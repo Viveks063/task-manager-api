@@ -2,10 +2,7 @@
 name: Build, Push and Deploy
 
 on:
-  push:
-    branches:
-      - main
-
+  workflow_dispatch:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
@@ -39,8 +36,8 @@ jobs:
     permissions:
       contents: read
 
-    steps:
+     steps:
       - name: Deploy to Minikube
         run: |
-          kubectl set image deployment/task-manager task-manager-api=ghcr.io/viveks063/task-manager-api:${{ github.sha }} -n task-manager
-          kubectl rollout status deployment/task-manager -n task-manager
+          kubectl --context=task-manager-cluster set image deployment/task-manager task-manager-api=ghcr.io/viveks063/task-manager-api:${{ github.sha }} -n task-manager
+          kubectl --context=task-manager-cluster rollout status deployment/task-manager -n task-manager

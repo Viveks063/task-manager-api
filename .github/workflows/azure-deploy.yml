@@ -1,0 +1,49 @@
+name: Azure AKS CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+    
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Login to ACR
+        run: az acr login --name devopstaskmanageracr
+
+      - name: Build Docker Image
+        run: |
+          docker build -t devopstaskmanageracr-dbctewgabshafvc4.azurecr.io/task-manager-api:${{ github.sha }} .
+
+      - name: Push Docker Image
+        run: |
+          docker push devopstaskmanageracr-dbctewgabshafvc4.azurecr.io/task-manager-api:${{ github.sha }}
+
+      - name: Get AKS Credentials
+        run: |
+          az aks get-credentials --resource-group devops-lab-rg --name task-manager-aks --overwrite-existing
+
+      - name: Deploy to AKS
+        run: |
+          kubectl --context=task-manager-aks set image deployment/task-manager task-manager-api=devopstaskmanageracr-dbctewgabshafvc4.azurecr.io/task-manager-api:${{ github.sha }} -n task-manager
+
+      - name: Verify Deployment
+        run: |
+          kubectl --context=task-manager-aks rollout status deployment/task-manager -n task-manager --timeout=300s
+
